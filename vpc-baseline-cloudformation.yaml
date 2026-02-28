@@ -1,0 +1,266 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description:
+  This is a cloudformation to develop the baseline Network resources such as VPC and other sub components
+
+Parameters:
+  VPC01P:
+    Description: Enter value of VPC CIDR
+    Type: String
+    Default: 10.0.0.0/16
+
+  Enviroment:
+    Description: Enter value of the enviroment
+    Type: String
+    Default: Dev
+    AllowedValues:
+      - Dev
+      - Prod
+
+  ProjectName:
+    Description: Enter Name of the Project
+    Type: String
+
+  ProjectId:
+    Description: Enter ID of the Project
+    Type: String
+
+  VPCName:
+    Description: Name of the VPC
+    Type: String
+
+  PublicSubnet1Name:
+    Type: String
+  PublicSubnet2Name:
+    Type: String
+  PublicSubnet3Name:
+    Type: String
+
+  PrivateSubnet1Name:
+    Type: String
+  PrivateSubnet2Name:
+    Type: String
+  PrivateSubnet3Name:
+    Type: String
+
+  RouteTableName:
+    Type: String
+
+  InternetGatewayName:
+    Type: String
+
+  SecurityGroupName:
+    Type: String
+
+  NACLName:
+    Type: String
+
+Resources:
+
+  VPC01:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock:
+        Ref: VPC01P
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value:
+            Ref: VPCName
+        - Key: Enviroment
+          Value:
+            Ref: Enviroment
+        - Key: Project Name
+          Value:
+            Ref: ProjectName
+        - Key: Project ID
+          Value:
+            Ref: ProjectId
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1a
+      CidrBlock: 10.0.0.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PublicSubnet1Name
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1b
+      CidrBlock: 10.0.1.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PublicSubnet2Name
+
+  PublicSubnet3:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1c
+      CidrBlock: 10.0.2.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PublicSubnet3Name
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1a
+      CidrBlock: 10.0.3.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PrivateSubnet1Name
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1b
+      CidrBlock: 10.0.4.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PrivateSubnet2Name
+
+  PrivateSubnet3:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone: ap-south-1c
+      CidrBlock: 10.0.5.0/24
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: PrivateSubnet3Name
+
+  IG01:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value:
+            Ref: InternetGatewayName
+
+  VPCGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      InternetGatewayId:
+        Ref: IG01
+      VpcId:
+        Ref: VPC01
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: VPC01
+      Tags:
+        - Key: Name
+          Value:
+            Ref: RouteTableName
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VPCGatewayAttachment
+    Properties:
+      RouteTableId:
+        Ref: RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId:
+        Ref: IG01
+
+  PublicSubnet1RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId:
+        Ref: RouteTable
+      SubnetId:
+        Ref: PublicSubnet1
+
+  PublicSubnet2RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId:
+        Ref: RouteTable
+      SubnetId:
+        Ref: PublicSubnet2
+
+  PublicSubnet3RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId:
+        Ref: RouteTable
+      SubnetId:
+        Ref: PublicSubnet3
+
+  SecurityGroup:  
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: This is a sample SG
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value:
+            Ref: SecurityGroupName
+      VpcId: 
+        Ref: VPC01
+
+  NACL:
+    Type: AWS::EC2::NetworkAcl
+    Properties:
+      Tags:
+        - Key: Name
+          Value:
+            Ref: NACLName
+      VpcId: 
+        Ref: VPC01
+
+  NACLEntry:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      CidrBlock: 0.0.0.0/0
+      Egress: false
+      NetworkAclId: 
+        Ref: NACL
+      Protocol: -1
+      RuleAction: allow
+      RuleNumber: 100
+
+  NACLExit:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      CidrBlock: 0.0.0.0/0
+      Egress: true
+      NetworkAclId: 
+        Ref: NACL
+      Protocol: -1
+      RuleAction: allow
+      RuleNumber: 200
+
+
