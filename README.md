@@ -17,6 +17,10 @@ Region used: ap-south-1 (Mumbai)
 
 ARCHITECTURE DETAILS
 
+<p align="center">
+  <img src="Architecture.png" width="800">
+</p>
+
 VPC CIDR: 10.0.0.0/16
 
 Public Subnets:
